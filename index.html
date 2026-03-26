@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>MEM AI</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial;
+      background: linear-gradient(135deg,#0f172a,#020617);
+      color: white;
+      padding: 40px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .container { max-width: 900px; width: 100%; }
+
+    .card {
+      background: rgba(255,255,255,0.05);
+      padding: 30px;
+      border-radius: 16px;
+    }
+
+    input {
+      width: 100%;
+      padding: 14px;
+      margin-bottom: 10px;
+      border-radius: 8px;
+      border: none;
+      background: rgba(255,255,255,0.1);
+      color: white;
+    }
+
+    button {
+      padding: 12px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      margin-top: 5px;
+    }
+
+    .generate {
+      width: 100%;
+      background: #6366f1;
+      color: white;
+    }
+
+    .block {
+      background: white;
+      color: black;
+      padding: 15px;
+      border-radius: 10px;
+      margin-top: 15px;
+    }
+
+    textarea {
+      width: 100%;
+      border: none;
+      resize: none;
+      font-size: 14px;
+    }
+
+    .regen {
+      background: orange;
+      color: white;
+      margin-top: 10px;
+    }
+  </style>
+</head>
+
+<body>
+
+<div class="container">
+  <div class="card">
+
+    <h1>MEM AI Email Builder</h1>
+
+    <input id="url" placeholder="Brand website">
+    <input id="prompt" placeholder="What email do you want?">
+
+    <button class="generate" onclick="generate()">Generate</button>
+
+    <div id="output"></div>
+
+  </div>
+</div>
+
+<script>
+let emailData = {};
+
+async function generate() {
+  const res = await fetch("http://localhost:4000/generate", {
+    method: "POST",
+    headers: {"Content-Type":"application/json"},
+    body: JSON.stringify({
+      url: document.getElementById("url").value,
+      prompt: document.getElementById("prompt").value
+    })
+  });
+
+  emailData = await res.json();
+  render();
+}
+
+function render() {
+  const output = document.getElementById("output");
+  output.innerHTML = "";
+
+  Object.keys(emailData).forEach(key => {
+    output.innerHTML += `
+      <div class="block">
+        <strong>${key.toUpperCase()}</strong>
+        <textarea>${emailData[key]}</textarea>
+        <button class="regen" onclick="regenerate('${key}')">Regenerate</button>
+      </div>
+    `;
+  });
+}
+
+async function regenerate(section) {
+  const res = await fetch("http://localhost:4000/regenerate", {
+    method: "POST",
+    headers: {"Content-Type":"application/json"},
+    body: JSON.stringify({
+      section: section,
+      context: JSON.stringify(emailData)
+    })
+  });
+
+  const data = await res.json();
+  emailData[section] = data.text;
+  render();
+}
+</script>
+
+</body>
+</html>
